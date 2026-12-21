@@ -49,8 +49,15 @@ Still to do: the LTX-2 upscaler pass once a GPU lane runs, and a per-file
 
 ## 3. Arabic voice and subtitles  — NOT BUILT
 
-Piper is still the voice. Habibi-TTS licence and CPU feasibility not verified
-yet; faster-whisper not installed. Both are next.
+Built: `engine/zvs/subtitles.py` — faster-whisper 1.2.1 (MIT) transcribes the
+narration timeline and writes a timed SRT from the audio. Measured on the
+delivered 9:16 job: Arabic detected with probability 1.0, two segments at
+0.00-5.50 and 6.00-12.00 against expected scene starts 0.00 and 5.96, so start
+offsets of 0.00 s and 0.04 s. Text at the `base` model is not clean enough for
+production ("سنمائي" for "سينمائي", "تعلق سوتي" for "تعليق صوتي"); use `small`
+or `medium` before shipping subtitles.
+
+Not built: Habibi-TTS. Piper is still the voice.
 
 - Habibi-TTS (Egyptian weights, Apache-2.0, CPU) instead of Piper.
 - faster-whisper for subtitles and timing.
