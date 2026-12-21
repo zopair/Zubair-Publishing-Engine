@@ -38,6 +38,20 @@ worker falls back to the CPU composer, which is labelled as such in QC.
 | ComfyUI | GPL-3.0 | graph runner | n/a |
 | Remotion | Remotion company licence (not OSI) | React video | n/a |
 
+## The ZeroGPU lane
+
+Hugging Face ZeroGPU Spaces are the only free card that has produced real
+motion for this project: a measured 5.1 s 1152x768 image-to-video run in 46 s
+end to end on a signed-in free account, about 15% of a 300 s daily budget.
+
+- Driver: `engine/zvs/zerogpu.py`, registered as `zerogpu`, token via
+  `ZVS_HF_TOKEN`, Space via `ZVS_HF_SPACE`.
+- Quota maths before the job: a 10 s deliverable is two 5 s clips, ~90 s of the
+  free daily 300 s.
+- Weights persist per Space, so there is no download per job.
+- Anonymous Space metadata is readable without a token; inference needs a
+  signed-in account because ZeroGPU quota is per user.
+
 ## What actually ran, and what was only read
 
 **Ran (measured):**

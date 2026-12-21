@@ -132,6 +132,25 @@ class TestAdapter(unittest.TestCase):
             self.assertTrue(files["qc"]["passed"])
 
 
+class TestZeroGPU(unittest.TestCase):
+    def test_quota_maths(self):
+        from zvs import zerogpu
+        plan = zerogpu.quota_plan(10, 2)
+        self.assertEqual(plan["clips"], 2)
+        self.assertTrue(plan["fits_free_budget"])
+        heavy = zerogpu.quota_plan(60, 12)
+        self.assertGreater(heavy["clips"], 6)
+        self.assertFalse(heavy["fits_free_budget"])
+
+    def test_driver_is_registered_and_honest_without_a_token(self):
+        from zvs import adapter
+        reg = {d["id"]: d for d in adapter.registry()}
+        self.assertIn("zerogpu", reg)
+        if not os.environ.get("ZVS_HF_TOKEN"):
+            self.assertFalse(reg["zerogpu"]["available"])
+            self.assertIn("token", reg["zerogpu"]["reason"])
+
+
 class TestQC(unittest.TestCase):
     def test_flags_a_missing_file(self):
         report = qc.inspect("/tmp/definitely-not-here.mp4")

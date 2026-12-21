@@ -303,8 +303,14 @@ class ColabDriver(Driver):
         return {"video": None, "qc": None, "log": None}
 
 
+def _zerogpu():
+    from .zerogpu import ZeroGPUSpaceDriver
+    return ZeroGPUSpaceDriver()
+
+
 DRIVERS = {
     "local-stub": LocalStubDriver,
+    "zerogpu": _zerogpu,
     "http-worker": HttpWorkerDriver,
     "kaggle": KaggleDriver,
     "colab": ColabDriver,
@@ -317,7 +323,7 @@ def driver_for(name: str) -> Driver:
     cls = DRIVERS.get(name)
     if not cls:
         raise RuntimeError(f"unknown worker driver: {name}")
-    return cls()
+    return cls() if not callable(cls) or isinstance(cls, type) else cls()
 
 
 def registry() -> list[dict]:

@@ -8,12 +8,22 @@ through Telegram.
 
 ## 1. ZeroGPU Space driver (default fast lane)
 
-- A Space of our own calling LTX-Video distilled (then LTX-2 fp8 if the 48 GB
-  budget allows), driven through the Space API so the queue submits jobs and
-  collects the MP4.
-- Weights persist per Space: no re-download per run.
-- Quota maths in the UI before a job starts: ~6 clips/day at 5 s; a 10 s
-  multi-scene video therefore consumes 2 clips plus the enhancement chain.
+Built: `engine/zvs/zerogpu.py` (driver registered as `zerogpu`), quota maths
+(`quota_plan`), Space metadata probe, endpoint/parameter mapping, video
+extraction. Available only with `ZVS_HF_TOKEN`.
+
+Still to do:
+- Create the Space under the owner's account (LTX-Video distilled first, then
+  LTX-2 fp8 inside the 48 GB budget) and run one real job through it.
+- Show the quota maths in the UI before a job starts (2 clips for a 10 s video;
+  ~300 s free per day, ~45 s per 5 s clip).
+- Multi-clip assembly: two generated clips plus the enhancement chain, then the
+  existing mux and QC.
+
+Anonymous access, measured 2026-12-21: Space metadata is readable without a
+token, and the Space API layer answers an anonymous client (the only failure
+seen was the Space's own RUNTIME_ERROR). ZeroGPU quota is per signed-in
+account, so a token is still required for driver one and for our own Space.
 
 ## 2. Enhancement with numbers
 
