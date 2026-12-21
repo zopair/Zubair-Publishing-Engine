@@ -10,6 +10,11 @@ implemented behind a worker adapter and has not been executed here (no GPU was
 available); see [docs/ENGINES.md](docs/ENGINES.md) for what ran and what was
 only read.
 
+**Single user, own content only.** The free compute lanes this project can use
+(ZeroGPU Spaces, Kaggle) are personal-use lanes. This studio is built for one
+owner producing their own videos: it is not a service for other people, and it
+must not be exposed as one.
+
 ---
 
 ## The problem and the solution
@@ -116,6 +121,15 @@ ZVS_ENGINE_URL=http://127.0.0.1:8080 ZVS_MINIAPP_URL=https://<pages>/studio/ \
 
 The worker probes the card with `nvidia-smi` and picks by measured memory, not
 by a leaderboard. Full table, Arabic notes and sources: [docs/ENGINES.md](docs/ENGINES.md).
+
+## What this does not reach yet
+
+The current deliverable is a 720p-class composed video with Arabic narration,
+not a 1080p AI-generated film. Against the acceptance bar (10 s+, 1080p, real
+generated footage, character consistency, lip sync, 16:9 and 9:16), the gaps
+are: no GPU has run a diffusion model yet, there is no enhancement chain with
+measured before/after metrics, no lip sync, and no reference-still character
+consistency.
 
 ## Hardware limits
 
