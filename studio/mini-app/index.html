@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#070b16">
+<title>ZOPAIR AI VIDEO STUDIO</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://telegram.org/js/telegram-web-app.js" defer></script>
+</head>
+<body>
+<div id="app" class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">Z</span>
+      <div>
+        <strong>ZOPAIR AI VIDEO STUDIO</strong>
+        <span class="engine-pill" id="engine-pill"><i></i><span data-i18n="engine.checking">جارٍ فحص المحرك…</span></span>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="btn-lang" title="AR / EN">EN</button>
+      <button class="icon-btn" id="btn-settings" aria-label="settings">⚙</button>
+    </div>
+  </header>
+
+  <main class="screen" id="screen-home">
+    <section class="hero">
+      <h1 data-i18n="home.title">استوديو الفيديو</h1>
+      <p data-i18n="home.sub">اكتب الوصف، اختر الإعدادات، واضغط إنشاء. كل حاجة من التليفون.</p>
+    </section>
+    <div class="tools" id="tools"></div>
+    <a class="tools-link" href="../tools-hub/" data-i18n="home.toolsLink">أدوات المحتوى الثمانية (تعمل داخل المتصفح) ←</a>
+    <section class="recent">
+      <div class="row-between">
+        <h2 data-i18n="home.recent">آخر المشاريع</h2>
+        <button class="link-btn" id="btn-history" data-i18n="home.all">الكل</button>
+      </div>
+      <div id="recent-list" class="recent-list"></div>
+    </section>
+  </main>
+
+  <main class="screen" id="screen-studio" hidden>
+    <div class="studio-head">
+      <span class="mode-badge" id="mode-badge"></span>
+      <button class="chip-btn" id="btn-auto" aria-pressed="true">
+        <span data-i18n="studio.auto">وضع تلقائي</span>
+      </button>
+    </div>
+
+    <label class="field big">
+      <span data-i18n="studio.prompt">وصف الفيديو</span>
+      <textarea id="prompt" rows="5" placeholder="أنشئ إعلانًا سينمائيًا احترافيًا لمنتج جديد، بمشاهد واقعية وحركة كاميرا احترافية وإضاءة سينمائية وتعليق صوتي عربي وموسيقى مناسبة، بنسبة 9:16"></textarea>
+      <small class="hint" data-i18n="studio.promptHint">اكتب بالعربي أو الإنجليزي — كل جملة تتحول لمشهد.</small>
+    </label>
+
+    <div class="field-row">
+      <label class="field file">
+        <span data-i18n="studio.image">صورة مرجعية</span>
+        <input type="file" id="image" accept="image/*">
+      </label>
+      <label class="field file">
+        <span data-i18n="studio.audio">موسيقى (اختياري)</span>
+        <input type="file" id="audio" accept="audio/*">
+      </label>
+    </div>
+
+    <div class="grid2">
+      <label class="field">
+        <span data-i18n="studio.style">النمط</span>
+        <select id="style">
+          <option value="auto" data-i18n="style.auto">تلقائي</option>
+          <option value="cinematic" data-i18n="style.cinematic">سينمائي</option>
+          <option value="luxury" data-i18n="style.luxury">فخم</option>
+          <option value="bold" data-i18n="style.bold">جريء</option>
+          <option value="clean" data-i18n="style.clean">نظيف</option>
+        </select>
+      </label>
+      <label class="field">
+        <span data-i18n="studio.aspect">نسبة العرض</span>
+        <select id="aspect">
+          <option value="9:16">9:16</option>
+          <option value="16:9">16:9</option>
+          <option value="1:1">1:1</option>
+        </select>
+      </label>
+      <label class="field">
+        <span data-i18n="studio.resolution">الدقة</span>
+        <select id="resolution">
+          <option value="480p">480p</option>
+          <option value="720p" selected>720p</option>
+          <option value="1080p">1080p</option>
+        </select>
+      </label>
+      <label class="field">
+        <span data-i18n="studio.duration">المدة</span>
+        <select id="duration">
+          <option value="10">10s</option>
+          <option value="15" selected>15s</option>
+          <option value="30">30s</option>
+          <option value="60">60s</option>
+        </select>
+      </label>
+      <label class="field">
+        <span data-i18n="studio.language">اللغة</span>
+        <select id="language">
+          <option value="auto" data-i18n="lang.auto">تلقائي</option>
+          <option value="ar">العربية</option>
+          <option value="en">English</option>
+        </select>
+      </label>
+      <label class="field">
+        <span data-i18n="studio.voice">الصوت</span>
+        <select id="voice">
+          <option value="auto" data-i18n="voice.auto">تلقائي</option>
+          <option value="none" data-i18n="voice.none">بدون تعليق</option>
+        </select>
+      </label>
+    </div>
+
+    <details class="advanced">
+      <summary data-i18n="studio.advanced">إعدادات متقدمة</summary>
+      <div class="grid2">
+        <label class="field">
+          <span data-i18n="studio.scenes">عدد المشاهد</span>
+          <select id="scenes">
+            <option value="" data-i18n="studio.autoShort">تلقائي</option>
+            <option value="2">2</option><option value="3">3</option>
+            <option value="4">4</option><option value="5">5</option><option value="6">6</option>
+          </select>
+        </label>
+        <label class="field">
+          <span data-i18n="studio.brand">اسم العلامة (أعلى الشاشة)</span>
+          <input type="text" id="brand" value="ZOPAIR STUDIO">
+        </label>
+        <label class="field">
+          <span data-i18n="studio.engine">المحرك</span>
+          <select id="engine">
+            <option value="local" data-i18n="engine.local">Composer محلي (بدون GPU)</option>
+            <option value="kaggle" data-i18n="engine.kaggle">Kaggle GPU (Wan / LTX)</option>
+          </select>
+        </label>
+        <label class="field check">
+          <input type="checkbox" id="burn">
+          <span data-i18n="studio.burn">حرق الترجمة على الفيديو</span>
+        </label>
+      </div>
+      <button class="link-btn" id="btn-plan" data-i18n="studio.preview">معاينة تقسيم المشاهد قبل الإنشاء</button>
+      <div id="plan-preview" class="plan-preview"></div>
+    </details>
+
+    <button class="generate" id="btn-generate">
+      <span data-i18n="studio.generate">GENERATE VIDEO</span>
+      <small id="generate-hint" data-i18n="studio.generateHint">المحرك المتصل هو اللي بينفّذ</small>
+    </button>
+    <div id="studio-error" class="error" hidden></div>
+  </main>
+
+  <main class="screen" id="screen-job" hidden>
+    <div class="job-head">
+      <h2 id="job-title" data-i18n="job.title">جاري الإنشاء</h2>
+      <span class="job-status" id="job-status">queued</span>
+    </div>
+    <div class="progress"><div class="bar" id="job-bar"></div></div>
+    <ul class="stages" id="job-stages"></ul>
+    <p class="job-msg" id="job-msg"></p>
+
+    <div id="job-result" hidden>
+      <video id="job-video" controls playsinline preload="metadata"></video>
+      <div class="result-actions">
+        <a class="btn" id="btn-download" download data-i18n="job.download">تنزيل الفيديو</a>
+        <a class="btn ghost" id="btn-srt" download data-i18n="job.srt">الترجمة SRT</a>
+        <button class="btn ghost" id="btn-retry" data-i18n="job.retry">إعادة المحاولة</button>
+      </div>
+      <div class="qc" id="job-qc"></div>
+      <div class="plan-preview" id="job-plan"></div>
+    </div>
+    <button class="link-btn" id="btn-new" data-i18n="job.new">مشروع جديد</button>
+  </main>
+
+  <main class="screen" id="screen-history" hidden>
+    <h2 data-i18n="history.title">سجل المشاريع</h2>
+    <div id="history-list" class="recent-list"></div>
+  </main>
+
+  <main class="screen" id="screen-settings" hidden>
+    <h2 data-i18n="settings.title">إعدادات المحرك</h2>
+    <p class="hint" data-i18n="settings.hint">المحرك خدمة صغيرة تشغّل التوليد. عنوانه هنا، والمفتاح لا يُخزَّن في المتصفح.</p>
+    <label class="field">
+      <span data-i18n="settings.url">عنوان المحرك</span>
+      <input type="url" id="engine-url" placeholder="https://your-worker.example.com" dir="ltr">
+    </label>
+    <button class="btn" id="btn-test" data-i18n="settings.test">اختبار الاتصال</button>
+    <div id="engine-info" class="qc"></div>
+    <h3 data-i18n="settings.engines">المحركات المتاحة</h3>
+    <div id="engines-list" class="engines"></div>
+  </main>
+
+  <nav class="tabbar">
+    <button data-nav="home" class="active"><span>⌂</span><em data-i18n="nav.home">الرئيسية</em></button>
+    <button data-nav="studio"><span>✦</span><em data-i18n="nav.studio">إنشاء</em></button>
+    <button data-nav="history"><span>▤</span><em data-i18n="nav.history">السجل</em></button>
+    <button data-nav="settings"><span>⚙</span><em data-i18n="nav.settings">المحرك</em></button>
+  </nav>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
