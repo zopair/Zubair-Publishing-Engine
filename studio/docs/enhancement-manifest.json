@@ -1,0 +1,42 @@
+{
+  "portrait": {
+    "original": {
+      "path": "/workspace/studio/out/dual/portrait/video.mp4",
+      "passed": true,
+      "res": "720x1280",
+      "dur": 12.7,
+      "size": 694888
+    },
+    "enhanced": {
+      "path": "/workspace/studio/out/dual/portrait_enhanced.mp4",
+      "passed": true,
+      "res": "1080x1920",
+      "dur": 12.7,
+      "size": 3341809
+    },
+    "sharpness_vs_plain_x": 1.27,
+    "noise_delta": 0.09,
+    "ringing_delta": 0.0,
+    "verdict": "adds crispness over plain upscaling"
+  },
+  "landscape": {
+    "original": {
+      "path": "/workspace/studio/out/dual/landscape/video.mp4",
+      "passed": true,
+      "res": "1280x720",
+      "dur": 12.766667,
+      "size": 687895
+    },
+    "enhanced": {
+      "path": "/workspace/studio/out/dual/landscape_enhanced.mp4",
+      "passed": true,
+      "res": "1920x1080",
+      "dur": 12.766667,
+      "size": 3068876
+    },
+    "sharpness_vs_plain_x": 1.25,
+    "noise_delta": 0.05,
+    "ringing_delta": 0.0,
+    "verdict": "adds crispness over plain upscaling"
+  }
+}

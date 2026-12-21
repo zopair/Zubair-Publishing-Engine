@@ -25,7 +25,20 @@ token, and the Space API layer answers an anonymous client (the only failure
 seen was the Space's own RUNTIME_ERROR). ZeroGPU quota is per signed-in
 account, so a token is still required for driver one and for our own Space.
 
-## 2. Enhancement with numbers
+## 2. Enhancement with numbers  — PARTLY BUILT
+
+Built: `engine/zvs/enhance.py` (polish chain + measured metrics: Laplacian
+variance, noise sigma in flat blocks, ringing/overshoot near strong edges),
+`render.render_dual()` (one description -> 9:16 and 16:9, each original and
+enhanced, QC on all four). Measured on the four delivered files: 1.25-1.27x
+sharpness against a plain upscale, noise +0.05..+0.09, ringing 0.0. Honest
+finding: at the same size the polished file is not sharper than the original
+(denoise + Lanczos soften), so upscaling adds crispness, not detail.
+Real-ESRGAN + RIFE were not used: no torch on this host, and on this content
+they would cost minutes for the same class of result.
+Still to do: the LTX-2 upscaler pass once a GPU lane runs, and a per-file
+"invented detail" check on real generated footage.
+
 
 - LTX-2's own x2 spatial and x2 temporal upscalers first; Real-ESRGAN video mode
   plus RIFE only as fallback polish.
@@ -34,7 +47,10 @@ account, so a token is still required for driver one and for our own Space.
   the file, say so.
 - Keep original and enhanced side by side, both downloadable.
 
-## 3. Arabic voice and subtitles
+## 3. Arabic voice and subtitles  — NOT BUILT
+
+Piper is still the voice. Habibi-TTS licence and CPU feasibility not verified
+yet; faster-whisper not installed. Both are next.
 
 - Habibi-TTS (Egyptian weights, Apache-2.0, CPU) instead of Piper.
 - faster-whisper for subtitles and timing.
@@ -44,7 +60,7 @@ account, so a token is still required for driver one and for our own Space.
 - MuseTalk (MIT, 4 GB) on talking-head shots only, queued separately from
   generation because it is slow.
 
-## 5. Character consistency
+## 5. Character consistency  — NOT BUILT
 
 - One reference still per character, reused as the first frame of every shot.
 - Report drift within a shot (expect degradation after ~5 s) and between shots.

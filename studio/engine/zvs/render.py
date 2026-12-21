@@ -386,3 +386,56 @@ def rerender_scene(job_dir: str, index: int, changes: dict | None = None) -> dic
                         fps=config.FPS)
     (job_dir / "qc.json").write_text(_json.dumps(report, indent=2, ensure_ascii=False))
     return {"output": str(final), "qc": report, "scene": index}
+
+
+def render_dual(spec: dict, job_dir: str, progress=None) -> dict:
+    """One description, both ratios, each original and enhanced, all QC'd.
+
+    Returns a manifest with the four files, their measured numbers, the
+    enhancement comparison and the QC result for every file.
+    """
+    import json as _json
+
+    from . import enhance
+
+    job_dir = Path(job_dir)
+    job_dir.mkdir(parents=True, exist_ok=True)
+    results = {}
+    for label, aspect, target in (("portrait", "9:16", (1080, 1920)), ("landscape", "16:9", (1920, 1080))):
+        sub = dict(spec)
+        sub["aspect"] = aspect
+        sub["resolution"] = spec.get("resolution", "720p")
+        if progress:
+            progress("scenes", 5 if label == "portrait" else 55, f"{label} scenes")
+        res = render(sub, str(job_dir / label), progress=None, resume=False)
+        original = res["output"]
+        if progress:
+            progress("enhance", 80 if label == "portrait" else 90, f"{label} enhance")
+        enhanced = str(job_dir / f"{label}_enhanced.mp4")
+        enhance.polish(original, enhanced, target[0], target[1], strength=0.6, denoise=False)
+        qc_orig = qc.inspect(original, expected_duration=res["qc"]["duration"], fps=config.FPS)
+        qc_enh = qc.inspect(enhanced, expected_duration=res["qc"]["duration"], fps=config.FPS)
+        results[label] = {
+            "aspect": aspect,
+            "original": {"path": original, "qc": qc_orig},
+            "enhanced": {"path": enhanced, "qc": qc_enh},
+            "enhancement": enhance.compare_to_baseline(original, enhanced, target[0], target[1]),
+            "plan": res["plan"],
+            "subtitles": res["subtitles"],
+        }
+    manifest = {
+        "prompt": spec.get("prompt"),
+        "files": {k: {"original": v["original"]["path"], "enhanced": v["enhanced"]["path"]}
+                  for k, v in results.items()},
+        "qc": {k: {"original": v["original"]["qc"]["passed"], "enhanced": v["enhanced"]["qc"]["passed"]}
+               for k, v in results.items()},
+        "enhancement": {k: {kk: v["enhancement"][kk] for kk in
+                            ("sharpness_vs_plain_x", "noise_delta", "ringing_delta", "verdict")}
+                        for k, v in results.items()},
+        "scenes": len(results["portrait"]["plan"]["scenes"]),
+        "duration": results["portrait"]["original"]["qc"]["duration"],
+    }
+    (job_dir / "manifest.json").write_text(_json.dumps(manifest, indent=2, ensure_ascii=False))
+    if progress:
+        progress("qc", 98, "all four files measured")
+    return manifest
