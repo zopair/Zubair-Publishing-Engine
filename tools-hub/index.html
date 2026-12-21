@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1014">
+<title>أدوات ZOPAIR — تعمل في المتصفح</title>
+<meta name="description" content="أدوات مجانية تعمل في المتصفح: تنظيف النص العربي، ضغط الصور، JSON، CSV، QR، دمج PDF. مفيش رفع لأي سيرفر.">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top">
+  <h1 data-en="ZOPAIR Tools">أدوات ZOPAIR</h1>
+  <button class="lang" id="langBtn">EN</button>
+</header>
+<div class="wrap">
+  <div class="hero">
+    <h2 data-en="Tools that work right now">أدوات شغّالة على طول</h2>
+    <p data-en="Open a tool, paste or upload, take the result. Everything runs on your phone — nothing is uploaded to any server.">افتح الأداة، الصق أو ارفع الملف، وخد النتيجة. كل حاجة بتتنفذ على جهازك، ومفيش أي حاجة بتترفع لأي سيرفر.</p>
+  </div>
+  <div class="searchbar">
+    <input id="q" type="text" autocomplete="off" placeholder="ابحث عن أداة…" data-ph-en="Search a tool…">
+  </div>
+  <div class="chips" id="chips">
+    <button class="chip on" data-cat="*" data-en="All tools">كل الأدوات</button>
+    <button class="chip" data-cat="فيديو" data-en="Video">فيديو</button>
+    <button class="chip" data-cat="صور" data-en="Images">صور</button>
+    <button class="chip" data-cat="نصوص" data-en="Text">نصوص</button>
+    <button class="chip" data-cat="أدوات" data-en="Utilities">أدوات</button>
+  </div>
+  <div class="grid" id="grid">
+    <a class="card" href="tools/shorts.html" data-cat="فيديو" data-key="صانع الشورت 9:16 9:16 shorts maker اكتب النص، اختار صورة وموسيقى، واخرج فيديو mp4 720×1280 عشرة ثواني type the lines, pick an image and music, get a real 720×1280 mp4 فيديو video">
+      <span class="ico">9:16</span>
+      <span class="t"><span class="nm" data-en="9:16 shorts maker">صانع الشورت 9:16</span><span class="ds" data-en="Type the lines, pick an image and music, get a real 720×1280 MP4">اكتب النص، اختار صورة وموسيقى، واخرج فيديو MP4 720×1280 عشرة ثواني</span></span>
+      <span class="cat">فيديو</span>
+    </a>
+    <a class="card" href="tools/video-trim.html" data-cat="فيديو" data-key="قص وضغط الفيديو trim &amp; compress video قص مقطع من فيديو، اضغطه، وحوّله 9:16 عمودي cut a clip, compress it, make it 9:16 vertical فيديو video">
+      <span class="ico">CUT</span>
+      <span class="t"><span class="nm" data-en="Trim &amp; compress video">قص وضغط الفيديو</span><span class="ds" data-en="Cut a clip, compress it, make it 9:16 vertical">قص مقطع من فيديو، اضغطه، وحوّله 9:16 عمودي</span></span>
+      <span class="cat">فيديو</span>
+    </a>
+    <a class="card" href="tools/video-convert.html" data-cat="فيديو" data-key="فيديو إلى gif وصوت video to gif &amp; audio اعمل gif من أي جزء من الفيديو، واستخرج الصوت wav turn any part of a video into a gif, or pull the sound out as wav فيديو video">
+      <span class="ico">GIF</span>
+      <span class="t"><span class="nm" data-en="Video to GIF &amp; audio">فيديو إلى GIF وصوت</span><span class="ds" data-en="Turn any part of a video into a GIF, or pull the sound out as WAV">اعمل GIF من أي جزء من الفيديو، واستخرج الصوت WAV</span></span>
+      <span class="cat">فيديو</span>
+    </a>
+    <a class="card" href="tools/image-tools.html" data-cat="صور" data-key="صور: ضغط وقص ونص images: compress, 9:16, text اضغط الصورة، اقصّها 9:16، واكتب نص فوقها compress an image, crop it to 9:16, draw text on it صور images">
+      <span class="ico">IMG</span>
+      <span class="t"><span class="nm" data-en="Images: compress, 9:16, text">صور: ضغط وقص ونص</span><span class="ds" data-en="Compress an image, crop it to 9:16, draw text on it">اضغط الصورة، اقصّها 9:16، واكتب نص فوقها</span></span>
+      <span class="cat">صور</span>
+    </a>
+    <a class="card" href="tools/titles.html" data-cat="نصوص" data-key="عناوين ووصف للفيديو titles &amp; description عناوين يوتيوب ووصف ووصف سيو وأول تعليق من بيانات الوظيفة youtube titles, description, seo meta and first comment from the job details نصوص text">
+      <span class="ico">SEO</span>
+      <span class="t"><span class="nm" data-en="Titles &amp; description">عناوين ووصف للفيديو</span><span class="ds" data-en="YouTube titles, description, SEO meta and first comment from the job details">عناوين يوتيوب ووصف ووصف سيو وأول تعليق من بيانات الوظيفة</span></span>
+      <span class="cat">نصوص</span>
+    </a>
+    <a class="card" href="tools/hashtags.html" data-cat="نصوص" data-key="مساعد الهاشتاجات hashtag helper هاشتاجات من كلماتك مع مجموعات وظائف وشغل عن بعد hashtags from your keywords, with job and remote-work sets نصوص text">
+      <span class="ico">#</span>
+      <span class="t"><span class="nm" data-en="Hashtag helper">مساعد الهاشتاجات</span><span class="ds" data-en="Hashtags from your keywords, with job and remote-work sets">هاشتاجات من كلماتك مع مجموعات وظائف وشغل عن بعد</span></span>
+      <span class="cat">نصوص</span>
+    </a>
+    <a class="card" href="tools/caption.html" data-cat="نصوص" data-key="تنظيف كابشن عربي arabic caption cleaner يشيل التشكيل ويصلّح المسافات والترقيم ويقسّم الأسطر ويعدّ الحروف strips tashkeel, fixes spacing and punctuation, wraps lines, counts characters نصوص text">
+      <span class="ico">ABC</span>
+      <span class="t"><span class="nm" data-en="Arabic caption cleaner">تنظيف كابشن عربي</span><span class="ds" data-en="Strips tashkeel, fixes spacing and punctuation, wraps lines, counts characters">يشيل التشكيل ويصلّح المسافات والترقيم ويقسّم الأسطر ويعدّ الحروف</span></span>
+      <span class="cat">نصوص</span>
+    </a>
+    <a class="card" href="tools/qr.html" data-cat="أدوات" data-key="مولّد qr qr generator كود qr لأي لينك أو نص أو واي فاي، تنزيل png أو svg qr code for a link, text or wi-fi, downloaded as png or svg أدوات utilities">
+      <span class="ico">QR</span>
+      <span class="t"><span class="nm" data-en="QR generator">مولّد QR</span><span class="ds" data-en="QR code for a link, text or Wi-Fi, downloaded as PNG or SVG">كود QR لأي لينك أو نص أو واي فاي، تنزيل PNG أو SVG</span></span>
+      <span class="cat">أدوات</span>
+    </a>
+  </div>
+  <p class="note" id="empty" style="display:none" data-en="Nothing matches that search.">مفيش أداة بالبحث ده.</p>
+  <footer>
+    <span data-en="Free and open source. No account, no tracking, no paid service. Works offline once the page is open.">مجاني ومفتوح المصدر. بدون حساب، بدون تتبّع، بدون أي خدمة مدفوعة. يشتغل أوفلاين بعد ما الصفحة تفتح.</span>
+    <br><span data-en="Updated">آخر تحديث</span> 2026-12-21
+  </footer>
+</div>
+<script src="assets/common.js"></script>
+<script>
+(function(){
+  var q = document.getElementById('q'), grid = document.getElementById('grid'),
+      chips = document.getElementById('chips'), empty = document.getElementById('empty'),
+      cards = [].slice.call(grid.querySelectorAll('.card')), cat = '*';
+  function apply(){
+    var s = (q.value || '').trim().toLowerCase(), shown = 0;
+    cards.forEach(function(c){
+      var okCat = (cat === '*' || c.dataset.cat === cat);
+      var okQ = !s || c.dataset.key.indexOf(s) !== -1;
+      var show = okCat && okQ;
+      c.style.display = show ? '' : 'none';
+      if (show) shown++;
+    });
+    empty.style.display = shown ? 'none' : '';
+  }
+  q.addEventListener('input', apply);
+  chips.addEventListener('click', function(e){
+    var b = e.target.closest('.chip'); if(!b) return;
+    [].forEach.call(chips.querySelectorAll('.chip'), function(x){ x.classList.remove('on'); });
+    b.classList.add('on'); cat = b.dataset.cat; apply();
+  });
+})();
+</script>
+</body>
+</html>

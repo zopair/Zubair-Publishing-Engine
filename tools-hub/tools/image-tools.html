@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1014">
+<title>صور: ضغط وقص 9:16 ونص — أدوات ZOPAIR</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="back" href="../index.html"></a>
+  <h1 data-en="Images: compress, 9:16, text">صور: ضغط وقص 9:16 ونص</h1>
+  <button class="lang" id="langBtn">EN</button>
+</header>
+<div class="wrap">
+  <div class="panel">
+    <h3 data-en="1. Pick an image">١. اختار صورة</h3>
+    <div class="btns"><label class="btn" style="cursor:pointer;flex:1"><span data-en="Choose image">اختار صورة</span><input id="file" type="file" accept="image/*" class="hidden"></label></div>
+    <p class="note" id="fname"></p>
+    <img id="prev" class="prev hidden" alt="">
+  </div>
+
+  <div class="panel">
+    <h3 data-en="2. Settings">٢. الإعدادات</h3>
+    <label class="row"><span data-en="Shape">الشكل</span>
+      <select id="shape" style="width:auto">
+        <option value="keep" data-en="Keep the original">زي الأصل</option>
+        <option value="916" data-en="9:16 crop (720×1280)">9:16 قص (٧٢٠×١٢٨٠)</option>
+        <option value="916fit" data-en="9:16 with blurred bars">9:16 مع حواف مموّهة</option>
+      </select>
+    </label>
+    <label class="row"><span data-en="Max width (px)">أقصى عرض (بكسل)</span><input id="maxw" type="number" value="1080" min="200" max="4000" step="20" style="width:100px"></label>
+    <label class="row"><span data-en="Quality">الجودة</span><input id="q" type="range" min="0.3" max="1" step="0.05" value="0.82" style="flex:1"><b id="qv" style="min-width:44px;text-align:center">0.82</b></label>
+    <label class="row"><span data-en="Format">الصيغة</span>
+      <select id="fmt" style="width:auto"><option value="image/jpeg" selected>JPG</option><option value="image/webp">WebP</option><option value="image/png">PNG</option></select>
+    </label>
+  </div>
+
+  <div class="panel">
+    <h3 data-en="3. Text over the image (optional)">٣. نص على الصورة (اختياري)</h3>
+    <textarea id="txt" style="min-height:70px" data-ph-en="Text to draw on the image" placeholder="نص يتكتب على الصورة"></textarea>
+    <label class="row"><span data-en="Position">المكان</span>
+      <select id="pos" style="width:auto"><option value="top">فوق</option><option value="mid" selected>وسط</option><option value="bottom">تحت</option></select>
+    </label>
+    <label class="row"><span data-en="Text size">حجم النص</span>
+      <select id="tsize" style="width:auto"><option value="0.05">صغير</option><option value="0.07" selected>متوسط</option><option value="0.09">كبير</option></select>
+    </label>
+  </div>
+
+  <div class="panel">
+    <h3 data-en="4. Result">٤. النتيجة</h3>
+    <button class="btn" id="go" style="width:100%" data-en="Process the image">عالج الصورة</button>
+    <div class="stat" id="stat"></div>
+    <img id="outimg" class="prev hidden" alt="">
+    <div class="btns"><button class="btn ghost" id="dl" disabled data-en="Download">نزّل</button></div>
+    <p class="note" data-en="The image is processed on your phone. Nothing is uploaded.">الصورة بتتعالج على جهازك. مفيش أي رفع.</p>
+  </div>
+</div>
+<canvas id="cv" class="hidden"></canvas>
+<script src="../assets/common.js"></script>
+<script src="../assets/engine.js"></script>
+<script>
+(function(){
+  var img = null, srcFile = null, blob = null, name = 'image.jpg';
+  var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+
+  document.getElementById('q').addEventListener('input', function(e){
+    document.getElementById('qv').textContent = Number(e.target.value).toFixed(2);
+  });
+
+  document.getElementById('file').addEventListener('change', function(e){
+    var f = e.target.files[0]; if (!f) return;
+    srcFile = f; blob = null;
+    document.getElementById('dl').disabled = true;
+    document.getElementById('outimg').classList.add('hidden');
+    document.getElementById('stat').innerHTML = '';
+    document.getElementById('fname').textContent = f.name + ' — ' + T.bytes(f.size);
+    var url = URL.createObjectURL(f);
+    var im = new Image();
+    im.onload = function(){
+      img = im;
+      var p = document.getElementById('prev');
+      p.src = url; p.classList.remove('hidden');
+      document.getElementById('stat').innerHTML =
+        '<div>' + (T.lang()==='en'?'Original':'الأصل') + ' <b>' + im.naturalWidth + '×' + im.naturalHeight + '</b></div>' +
+        '<div>' + (T.lang()==='en'?'Size':'الحجم') + ' <b>' + T.bytes(f.size) + '</b></div>';
+    };
+    im.onerror = function(){ document.getElementById('fname').textContent = 'الصيغة دي مش مقروءة في المتصفح — جرّب JPG أو PNG'; };
+    im.src = url;
+  });
+
+  function process(){
+    if (!img) { T.toast('اختار صورة الأول'); return; }
+    var en = T.lang() === 'en';
+    var shape = document.getElementById('shape').value;
+    var maxw = parseInt(document.getElementById('maxw').value, 10) || 1080;
+    var q = parseFloat(document.getElementById('q').value);
+    var fmt = document.getElementById('fmt').value;
+    var w, h;
+    if (shape === 'keep') {
+      w = Math.min(img.naturalWidth, maxw);
+      h = Math.round(w * img.naturalHeight / img.naturalWidth);
+    } else {
+      w = Math.min(720, maxw); h = Math.round(w * 16 / 9);
+    }
+    cv.width = w; cv.height = h;
+    ctx.fillStyle = fmt === 'image/jpeg' ? '#ffffff' : '#000000';
+    ctx.fillRect(0, 0, w, h);
+    if (shape === 'keep') ENGINE.fitContain(ctx, img, w, h);
+    else if (shape === '916') ENGINE.fitCover(ctx, img, w, h);
+    else {
+      ctx.save(); ctx.filter = 'blur(16px)'; ENGINE.fitCover(ctx, img, w, h); ctx.restore();
+      ENGINE.fitContain(ctx, img, w, h);
+    }
+
+    var txt = document.getElementById('txt').value.trim();
+    if (txt) {
+      var size = Math.round(w * parseFloat(document.getElementById('tsize').value));
+      var pos = document.getElementById('pos').value;
+      ctx.font = '800 ' + size + 'px "Noto Kufi Arabic","Noto Sans Arabic",Tahoma,sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl';
+      var lines = ENGINE.wrapLines(ctx, txt, w - Math.round(w * 0.12));
+      var lh = size * 1.3;
+      var total = lines.length * lh;
+      var cy = pos === 'top' ? (h * 0.14 + total / 2) : (pos === 'bottom' ? (h * 0.86 - total / 2) : h / 2);
+      var y0 = cy - total / 2 + lh / 2;
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,.45)';
+      var boxPad = size * 0.5;
+      ctx.fillRect(w * 0.06, y0 - lh / 2 - boxPad * 0.4, w * 0.88, total + boxPad * 0.8);
+      lines.forEach(function(l, i){
+        ctx.fillStyle = 'rgba(0,0,0,.6)';
+        ctx.fillText(l, w / 2 + 3, y0 + i * lh + 3);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(l, w / 2, y0 + i * lh);
+      });
+      ctx.restore();
+    }
+
+    cv.toBlob(function(b){
+      if (!b) { T.toast('مش متاح'); return; }
+      blob = b;
+      var ext = fmt === 'image/png' ? 'png' : (fmt === 'image/webp' ? 'webp' : 'jpg');
+      name = 'image-' + w + 'x' + h + '.' + ext;
+      var oi = document.getElementById('outimg');
+      oi.src = URL.createObjectURL(b);
+      oi.classList.remove('hidden');
+      document.getElementById('dl').disabled = false;
+      var saved = srcFile ? Math.round((1 - b.size / srcFile.size) * 100) : 0;
+      document.getElementById('stat').innerHTML =
+        '<div>' + (en?'New':'الجديد') + ' <b>' + w + '×' + h + '</b></div>' +
+        '<div>' + (en?'Size':'الحجم') + ' <b>' + T.bytes(b.size) + '</b></div>' +
+        (srcFile ? '<div>' + (en?'Saved':'توفير') + ' <b>' + (saved > 0 ? saved + '%' : '0%') + '</b></div>' : '');
+    }, fmt, q);
+  }
+
+  document.getElementById('go').addEventListener('click', process);
+  document.getElementById('dl').addEventListener('click', function(){
+    if (!blob) { process(); setTimeout(function(){ if (blob) T.download(blob, name); }, 400); return; }
+    T.download(blob, name);
+  });
+  window.__t = { process: process };
+})();
+</script>
+</body>
+</html>

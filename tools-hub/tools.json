@@ -1,0 +1,86 @@
+{
+  "site_base": "https://zopair.github.io/Zubair-Publishing-Engine/tools-hub/",
+  "updated": "2026-12-21",
+  "tools": [
+    {
+      "slug": "shorts",
+      "icon": "9:16",
+      "ar": "صانع الشورت 9:16",
+      "en": "9:16 shorts maker",
+      "desc_ar": "اكتب النص، اختار صورة وموسيقى، واخرج فيديو MP4 720×1280 عشرة ثواني",
+      "desc_en": "Type the lines, pick an image and music, get a real 720×1280 MP4",
+      "cat": "فيديو",
+      "cat_en": "Video"
+    },
+    {
+      "slug": "video-trim",
+      "icon": "CUT",
+      "ar": "قص وضغط الفيديو",
+      "en": "Trim & compress video",
+      "desc_ar": "قص مقطع من فيديو، اضغطه، وحوّله 9:16 عمودي",
+      "desc_en": "Cut a clip, compress it, make it 9:16 vertical",
+      "cat": "فيديو",
+      "cat_en": "Video"
+    },
+    {
+      "slug": "video-convert",
+      "icon": "GIF",
+      "ar": "فيديو إلى GIF وصوت",
+      "en": "Video to GIF & audio",
+      "desc_ar": "اعمل GIF من أي جزء من الفيديو، واستخرج الصوت WAV",
+      "desc_en": "Turn any part of a video into a GIF, or pull the sound out as WAV",
+      "cat": "فيديو",
+      "cat_en": "Video"
+    },
+    {
+      "slug": "image-tools",
+      "icon": "IMG",
+      "ar": "صور: ضغط وقص ونص",
+      "en": "Images: compress, 9:16, text",
+      "desc_ar": "اضغط الصورة، اقصّها 9:16، واكتب نص فوقها",
+      "desc_en": "Compress an image, crop it to 9:16, draw text on it",
+      "cat": "صور",
+      "cat_en": "Images"
+    },
+    {
+      "slug": "titles",
+      "icon": "SEO",
+      "ar": "عناوين ووصف للفيديو",
+      "en": "Titles & description",
+      "desc_ar": "عناوين يوتيوب ووصف ووصف سيو وأول تعليق من بيانات الوظيفة",
+      "desc_en": "YouTube titles, description, SEO meta and first comment from the job details",
+      "cat": "نصوص",
+      "cat_en": "Text"
+    },
+    {
+      "slug": "hashtags",
+      "icon": "#",
+      "ar": "مساعد الهاشتاجات",
+      "en": "Hashtag helper",
+      "desc_ar": "هاشتاجات من كلماتك مع مجموعات وظائف وشغل عن بعد",
+      "desc_en": "Hashtags from your keywords, with job and remote-work sets",
+      "cat": "نصوص",
+      "cat_en": "Text"
+    },
+    {
+      "slug": "caption",
+      "icon": "ABC",
+      "ar": "تنظيف كابشن عربي",
+      "en": "Arabic caption cleaner",
+      "desc_ar": "يشيل التشكيل ويصلّح المسافات والترقيم ويقسّم الأسطر ويعدّ الحروف",
+      "desc_en": "Strips tashkeel, fixes spacing and punctuation, wraps lines, counts characters",
+      "cat": "نصوص",
+      "cat_en": "Text"
+    },
+    {
+      "slug": "qr",
+      "icon": "QR",
+      "ar": "مولّد QR",
+      "en": "QR generator",
+      "desc_ar": "كود QR لأي لينك أو نص أو واي فاي، تنزيل PNG أو SVG",
+      "desc_en": "QR code for a link, text or Wi-Fi, downloaded as PNG or SVG",
+      "cat": "أدوات",
+      "cat_en": "Utilities"
+    }
+  ]
+}

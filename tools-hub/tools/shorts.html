@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1014">
+<title>صانع الشورت 9:16 — أدوات ZOPAIR</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+.cvwrap{position:relative;background:#000;border-radius:14px;overflow:hidden;border:1px solid var(--line);margin-top:10px}
+#cv{display:block;width:100%;height:auto}
+.badge{display:inline-block;font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--acc);margin-top:8px}
+.badge.warn{color:var(--warn)}
+.bar{height:8px;background:var(--card2);border-radius:99px;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .15s}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="back" href="../index.html"></a>
+  <h1 data-en="9:16 shorts maker">صانع الشورت 9:16</h1>
+  <button class="lang" id="langBtn">EN</button>
+</header>
+<div class="wrap">
+  <div class="panel">
+    <h3 data-en="1. The text (one line per row)">١. النص (سطر في كل سطر)</h3>
+    <textarea id="txt" data-ph-en="Remote job: social media manager&#10;Full time — from anywhere&#10;Apply from the link" placeholder="وظيفة عن بعد: مدير سوشيال ميديا&#10;دوام كامل — من أي مكان&#10;التقديم من اللينك">وظيفة عن بعد: مدير سوشيال ميديا
+دوام كامل — من أي مكان
+التقديم من اللينك</textarea>
+  </div>
+
+  <div class="panel">
+    <h3 data-en="2. Background and music">٢. الخلفية والموسيقى</h3>
+    <div class="btns">
+      <label class="btn ghost" style="cursor:pointer;flex:1"><span data-en="Background image">صورة خلفية</span><input id="bg" type="file" accept="image/*" class="hidden"></label>
+      <label class="btn ghost" style="cursor:pointer;flex:1"><span data-en="Music (optional)">موسيقى (اختياري)</span><input id="mus" type="file" accept="audio/*" class="hidden"></label>
+    </div>
+    <p class="note" id="fnames" data-en="No image = dark background. No music = silent.">من غير صورة: خلفية غامقة. من غير موسيقى: صامت.</p>
+    <label class="row"><span data-en="Duration (seconds)">المدة (ثانية)</span><input id="dur" type="number" value="10" min="3" max="30" step="1" style="width:90px"></label>
+  </div>
+
+  <div class="panel">
+    <h3 data-en="3. Preview">٣. المعاينة</h3>
+    <div class="cvwrap"><canvas id="cv" width="720" height="1280"></canvas></div>
+    <div id="cap" class="badge"></div>
+  </div>
+
+  <div class="panel">
+    <h3 data-en="4. Export">٤. التصدير</h3>
+    <button class="btn" id="go" style="width:100%" data-en="Export the video">صدّر الفيديو</button>
+    <div class="bar"><i id="bar"></i></div>
+    <div id="msg" class="okmsg"></div>
+    <div id="err" class="err"></div>
+    <div class="stat" id="stat"></div>
+    <div class="btns"><button class="btn ghost" id="dl" disabled data-en="Download again">نزّل تاني</button></div>
+    <p class="note" data-en="720×1280, 30 fps. The video is made on your phone; nothing is uploaded.">٧٢٠×١٢٨٠، ٣٠ إطار/ثانية. الفيديو بيتعمل على جهازك، ومفيش أي رفع لأي مكان.</p>
+  </div>
+</div>
+<script src="../assets/common.js"></script>
+<script src="../vendor/mp4-muxer.js"></script>
+<script src="../assets/engine.js"></script>
+<script>
+(function(){
+  var W = 720, H = 1280, FPS = 30;
+  var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  var bgImg = null, music = null, audioBuffer = null, caps = null, out = null;
+
+  function lines(){
+    return document.getElementById('txt').value.split('\n').map(function(s){ return s.trim(); }).filter(Boolean).slice(0, 6);
+  }
+
+  function layout(){
+    var ls = lines();
+    var size = 96, wrapped = [], maxW = W - 120;
+    while (size >= 34) {
+      ctx.font = '800 ' + size + 'px "Noto Kufi Arabic","Noto Sans Arabic",Tahoma,sans-serif';
+      wrapped = [];
+      ls.forEach(function(l){ ENGINE.wrapLines(ctx, l, maxW).forEach(function(w){ wrapped.push(w); }); });
+      var lh = size * 1.35;
+      if (wrapped.length * lh <= H * 0.62) break;
+      size -= 4;
+    }
+    return { size: size, lines: wrapped };
+  }
+
+  function draw(t){
+    ctx.fillStyle = '#0b1014';
+    ctx.fillRect(0, 0, W, H);
+    if (bgImg) {
+      var zoom = 1 + 0.03 * (t / Math.max(1, duration()));
+      ctx.save();
+      ctx.translate(W / 2, H / 2);
+      ctx.scale(zoom, zoom);
+      ctx.translate(-W / 2, -H / 2);
+      ENGINE.fitCover(ctx, bgImg, W, H);
+      ctx.restore();
+    }
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, 'rgba(0,0,0,.55)');
+    g.addColorStop(.45, 'rgba(0,0,0,.30)');
+    g.addColorStop(1, 'rgba(0,0,0,.70)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    var L = layout();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.direction = 'rtl';
+    ctx.font = '800 ' + L.size + 'px "Noto Kufi Arabic","Noto Sans Arabic",Tahoma,sans-serif';
+    var lh = L.size * 1.35;
+    var total = L.lines.length * lh;
+    var y0 = H / 2 - total / 2 + lh / 2;
+    for (var i = 0; i < L.lines.length; i++) {
+      var appear = Math.min(1, Math.max(0, (t - i * 0.25) / 0.35));
+      ctx.save();
+      ctx.globalAlpha = appear;
+      ctx.translate(0, (1 - appear) * 24);
+      ctx.fillStyle = 'rgba(0,0,0,.55)';
+      ctx.fillText(L.lines[i], W / 2 + 3, y0 + i * lh + 3);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(L.lines[i], W / 2, y0 + i * lh);
+      ctx.restore();
+    }
+  }
+
+  function duration(){ return Math.max(3, Math.min(30, parseInt(document.getElementById('dur').value, 10) || 10)); }
+
+  function badge(){
+    var el = document.getElementById('cap');
+    if (!caps) { el.textContent = ''; return; }
+    var en = T.lang() === 'en';
+    var parts = [];
+    if (caps.webcodecs) parts.push('WebCodecs H.264');
+    if (caps.aac) parts.push('AAC');
+    if (caps.recorderMp4) parts.push('MediaRecorder MP4');
+    else if (caps.recorder.length) parts.push('MediaRecorder WebM');
+    var txt = (en ? 'This device: ' : 'الجهاز ده: ') + (parts.join(' + ') || (en ? 'no video encoder found' : 'مفيش مشفّر فيديو'));
+    el.textContent = txt;
+    el.className = 'badge' + ((caps.webcodecs || caps.recorder.length) ? '' : ' warn');
+  }
+
+  function refresh(){
+    document.getElementById('fnames').textContent =
+      (bgImg ? '✓ صورة' : 'بدون صورة') + ' · ' + (music ? '♪ ' + music.name : 'بدون موسيقى');
+    draw(0);
+  }
+
+  document.getElementById('bg').addEventListener('change', function(e){
+    var f = e.target.files[0]; if (!f) return;
+    var url = URL.createObjectURL(f);
+    var img = new Image();
+    img.onload = function(){ bgImg = img; refresh(); };
+    img.src = url;
+  });
+
+  document.getElementById('mus').addEventListener('change', function(e){
+    var f = e.target.files[0]; if (!f) { music = null; audioBuffer = null; refresh(); return; }
+    music = f;
+    ENGINE.decodeAudio(f).then(function(ab){ audioBuffer = ab; refresh(); })
+      .catch(function(){ audioBuffer = null; T.toast('الملف الصوتي مش مقروء'); refresh(); });
+  });
+
+  document.getElementById('txt').addEventListener('input', function(){ draw(0); });
+  document.getElementById('dur').addEventListener('input', function(){ draw(0); });
+
+  async function exportVideo(){
+    var en = T.lang() === 'en';
+    var err = document.getElementById('err'), msg = document.getElementById('msg');
+    err.textContent = ''; msg.textContent = '';
+    if (!lines().length) { err.textContent = en ? 'Write the text first.' : 'اكتب النص الأول.'; return; }
+    if (!caps) caps = await ENGINE.caps();
+    var d = duration();
+    var opts = { canvas: cv, width: W, height: H, fps: FPS, duration: d, drawFrame: draw,
+                 audioBuffer: audioBuffer, codec: caps.avc, aac: caps.aac,
+                 onProgress: function(p){ document.getElementById('bar').style.width = Math.round(p * 100) + '%'; } };
+    var go = document.getElementById('go');
+    go.disabled = true;
+    var t0 = Date.now();
+    try {
+      var res;
+      if (audioBuffer && caps.aac && caps.webcodecs) {
+        res = await ENGINE.exportMp4(opts);
+      } else if (audioBuffer && caps.recorder.length) {
+        res = await ENGINE.exportRecorder({ canvas: cv, fps: FPS, duration: d, drawFrame: draw,
+          audioBuffer: audioBuffer, caps: caps, preferMp4: true, bitrate: 3000000,
+          onProgress: function(p){ document.getElementById('bar').style.width = Math.round(p * 100) + '%'; } });
+      } else if (caps.webcodecs) {
+        res = await ENGINE.exportMp4(opts);
+        if (audioBuffer) msg.textContent = en
+          ? 'Exported without sound: this browser cannot encode AAC. Remove the music or use a desktop Chrome for sound.'
+          : 'اتصدّر بدون صوت: المتصفح ده مش بيدعم ترميز AAC. شيل الموسيقى أو استخدم كروم على كمبيوتر للصوت.';
+      } else {
+        res = await ENGINE.exportRecorder({ canvas: cv, fps: FPS, duration: d, drawFrame: draw,
+          audioBuffer: audioBuffer, caps: caps, preferMp4: true, bitrate: 3000000,
+          onProgress: function(p){ document.getElementById('bar').style.width = Math.round(p * 100) + '%'; } });
+      }
+      out = res;
+      document.getElementById('dl').disabled = false;
+      document.getElementById('stat').innerHTML =
+        '<div>' + (en ? 'Format' : 'الصيغة') + ' <b>' + res.ext.toUpperCase() + '</b></div>' +
+        '<div>' + (en ? 'Size' : 'الحجم') + ' <b>' + T.bytes(res.blob.size) + '</b></div>' +
+        '<div>' + (en ? 'Duration' : 'المدة') + ' <b>' + d + 's</b></div>' +
+        '<div>' + (en ? 'Audio' : 'الصوت') + ' <b>' + (res.audio ? '✓' : '—') + '</b></div>' +
+        '<div>' + (en ? 'Took' : 'استغرق') + ' <b>' + ((Date.now() - t0) / 1000).toFixed(1) + 's</b></div>';
+      if (!msg.textContent) msg.textContent = en ? 'Done.' : 'تم.';
+      T.download(res.blob, 'short-720x1280.' + res.ext);
+    } catch (e) {
+      err.textContent = (en ? 'Export failed: ' : 'التصدير فشل: ') + (e && e.message ? e.message : e);
+      console.error(e);
+    } finally {
+      go.disabled = false;
+      document.getElementById('bar').style.width = '0%';
+    }
+  }
+
+  document.getElementById('go').addEventListener('click', exportVideo);
+  document.getElementById('dl').addEventListener('click', function(){ if (out) T.download(out.blob, 'short-720x1280.' + out.ext); });
+
+  ENGINE.caps().then(function(c){ caps = c; badge(); });
+  window.__t = { draw: draw, exportVideo: exportVideo, getCaps: function(){ return caps; }, setBg: function(i){ bgImg = i; } };
+  refresh();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1014">
+<title>مولّد QR — أدوات ZOPAIR</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="back" href="../index.html"></a>
+  <h1 data-en="QR generator">مولّد QR</h1>
+  <button class="lang" id="langBtn">EN</button>
+</header>
+<div class="wrap">
+  <div class="panel">
+    <h3 data-en="Link or text">لينك أو نص</h3>
+    <textarea id="inp" dir="ltr" data-ph-en="https://example.com" placeholder="https://example.com" style="min-height:90px"></textarea>
+    <div class="btns">
+      <button class="btn ghost" id="wifi" data-en="Wi-Fi code">كود واي فاي</button>
+      <button class="btn ghost" id="clear" data-en="Clear">مسح</button>
+    </div>
+    <label class="row"><span data-en="Correction level">مستوى التصحيح</span>
+      <select id="ecc" style="width:auto">
+        <option value="L">L</option>
+        <option value="M" selected>M</option>
+        <option value="Q">Q</option>
+        <option value="H">H</option>
+      </select>
+    </label>
+    <label class="row"><span data-en="Size (px)">المقاس (بكسل)</span>
+      <input id="size" type="number" value="600" min="120" max="2000" step="20" style="width:100px">
+    </label>
+    <div class="btns"><button class="btn" id="run" style="width:100%" data-en="Make the QR">اعمل الكود</button></div>
+    <div id="err" class="err"></div>
+  </div>
+  <div class="panel">
+    <h3 data-en="Result">النتيجة</h3>
+    <canvas id="cv" class="prev" width="600" height="600"></canvas>
+    <div class="btns">
+      <button class="btn ghost" id="png" data-en="Download PNG">نزّل PNG</button>
+      <button class="btn ghost" id="svg" data-en="Download SVG">نزّل SVG</button>
+    </div>
+    <p class="note" data-en="Made on your phone. The code is generated locally and works offline.">الكود بيتعمل على جهازك، ومفيش أي حاجة بتتبعت لأي سيرفر.</p>
+  </div>
+</div>
+<script src="../vendor/qrcode-generator.js"></script>
+<script src="../assets/common.js"></script>
+<script>
+(function(){
+  var last = null;
+  if (qrcode && qrcode.stringToBytesFuncs && qrcode.stringToBytesFuncs['UTF-8']) {
+    qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];   // Arabic text must be UTF-8
+  }
+
+  function make(){
+    var text = document.getElementById('inp').value;
+    var err = document.getElementById('err');
+    err.textContent = '';
+    if (!text.trim()) { err.textContent = T.lang() === 'en' ? 'Type something first.' : 'اكتب حاجة الأول.'; return; }
+    var ecc = document.getElementById('ecc').value;
+    var size = parseInt(document.getElementById('size').value, 10) || 600;
+    try {
+      var qr = qrcode(0, ecc);
+      qr.addData(text);
+      qr.make();
+    } catch (e) {
+      err.textContent = (T.lang() === 'en' ? 'Text too long for a QR code. Shorten it or use level L. ' : 'النص طويل على كود QR. اختصره أو استخدم مستوى L. ') + (e.message || '');
+      return;
+    }
+    var count = qr.getModuleCount();
+    var quiet = 4, total = count + quiet * 2;
+    var scale = Math.max(1, Math.floor(size / total));
+    var px = total * scale;
+
+    var cv = document.getElementById('cv');
+    cv.width = px; cv.height = px;
+    var ctx = cv.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, px, px);
+    ctx.fillStyle = '#000000';
+    for (var r = 0; r < count; r++) {
+      for (var c = 0; c < count; c++) {
+        if (qr.isDark(r, c)) ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
+      }
+    }
+    last = { qr: qr, count: count, quiet: quiet };
+  }
+
+  function toSVG(){
+    if (!last) make();
+    if (!last) return '';
+    var q = last.qr, n = last.count + last.quiet * 2, d = '';
+    for (var r = 0; r < last.count; r++) {
+      for (var c = 0; c < last.count; c++) {
+        if (q.isDark(r, c)) d += 'M' + (c + last.quiet) + ' ' + (r + last.quiet) + 'h1v1h-1z';
+      }
+    }
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + n + ' ' + n + '" shape-rendering="crispEdges">' +
+      '<rect width="' + n + '" height="' + n + '" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>';
+  }
+
+  document.getElementById('run').addEventListener('click', make);
+  document.getElementById('clear').addEventListener('click', function(){
+    document.getElementById('inp').value = '';
+    var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); last = null;
+  });
+  document.getElementById('wifi').addEventListener('click', function(){
+    var ssid = prompt(T.lang() === 'en' ? 'Wi-Fi name (SSID)' : 'اسم الشبكة (SSID)');
+    if (!ssid) return;
+    var pass = prompt(T.lang() === 'en' ? 'Wi-Fi password' : 'باسورد الشبكة') || '';
+    document.getElementById('inp').value = 'WIFI:T:WPA;S:' + ssid + ';P:' + pass + ';;';
+    make();
+  });
+  document.getElementById('png').addEventListener('click', function(){
+    if (!last) make();
+    if (!last) return;
+    document.getElementById('cv').toBlob(function(b){ if (b) T.download(b, 'qr.png'); }, 'image/png');
+  });
+  document.getElementById('svg').addEventListener('click', function(){
+    var s = toSVG();
+    if (s) T.downloadText(s, 'qr.svg', 'image/svg+xml');
+  });
+  document.getElementById('inp').addEventListener('input', function(){ if (last) make(); });
+  document.getElementById('ecc').addEventListener('change', function(){ if (last) make(); });
+  window.__t = { make: make, toSVG: toSVG };
+  document.getElementById('inp').value = 'https://zopair.github.io/free-tools-hub/';
+  make();
+})();
+</script>
+</body>
+</html>

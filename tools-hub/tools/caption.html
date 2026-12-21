@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1014">
+<title>تنظيف كابشن عربي — أدوات ZOPAIR</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="back" href="../index.html"></a>
+  <h1 data-en="Arabic caption cleaner">تنظيف كابشن عربي</h1>
+  <button class="lang" id="langBtn">EN</button>
+</header>
+<div class="wrap">
+  <div class="panel">
+    <h3 data-en="1. Paste the caption">١. الصق الكابشن</h3>
+    <textarea id="inp" data-ph-en="Paste the caption here…" placeholder="الصق الكابشن هنا…"></textarea>
+    <div class="btns">
+      <label class="btn ghost" style="cursor:pointer"><span data-en="Open .txt">افتح ملف</span><input id="file" type="file" accept=".txt,.md,text/plain" class="hidden"></label>
+      <button class="btn ghost" id="clear" data-en="Clear">مسح</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3 data-en="2. Rules">٢. القواعد</h3>
+    <label class="row"><input type="checkbox" id="o_tash" checked><span data-en="Remove tashkeel and tatweel">إزالة التشكيل والتطويل</span></label>
+    <label class="row"><input type="checkbox" id="o_unify" checked><span data-en="Unify alef and Arabic digits">توحيد الألف والأرقام العربية</span></label>
+    <label class="row"><input type="checkbox" id="o_punct" checked><span data-en="Fix spacing and repeated punctuation">تصليح المسافات وعلامات الترقيم المكررة</span></label>
+    <label class="row"><input type="checkbox" id="o_lines" checked><span data-en="Trim each line and remove blank lines">تشذيب كل سطر وإزالة الأسطر الفاضية</span></label>
+    <label class="row"><input type="checkbox" id="o_wrap"><span data-en="Wrap long lines">تقسيم الأسطر الطويلة</span></label>
+    <label class="row"><span data-en="Wrap at (characters)">التقسيم عند (حرف)</span><input id="wrapn" type="number" value="90" min="40" max="200" style="width:90px"></label>
+  </div>
+
+  <div class="panel">
+    <h3 data-en="3. Result">٣. النتيجة</h3>
+    <button class="btn" id="go" style="width:100%" data-en="Clean">نظّف</button>
+    <div class="out" id="out"></div>
+    <div class="stat" id="stat"></div>
+    <div class="btns">
+      <button class="btn ghost" id="copy" data-en="Copy">نسخ</button>
+      <button class="btn ghost" id="dl" data-en="Download .txt">تنزيل .txt</button>
+    </div>
+    <p class="note" data-en="Instagram caption limit 2200 characters; YouTube description 5000. Nothing leaves your phone.">حد كابشن إنستجرام ٢٢٠٠ حرف، ووصف يوتيوب ٥٠٠٠. مفيش أي حاجة بتسيب جهازك.</p>
+  </div>
+</div>
+<script src="../assets/common.js"></script>
+<script>
+(function(){
+  var TASH = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g;
+
+  function clean(text, o){
+    var s = String(text).replace(/\r\n?/g, '\n');
+    if (o.tash) s = s.replace(TASH, '').replace(/\u0640/g, '');
+    if (o.unify) {
+      s = s.replace(/[\u0622\u0623\u0625\u0671]/g, '\u0627').replace(/\u0649/g, '\u064A');
+      s = s.replace(/[\u0660-\u0669]/g, function(c){ return String(c.charCodeAt(0) - 0x0660); });
+    }
+    if (o.punct) {
+      s = s.replace(/[ \t\u00A0]+/g, ' ');
+      s = s.replace(/[ \t]+([,.;:!?،؛؟])/g, '$1');
+      s = s.replace(/([,.;:!?،؛؟])\1+/g, '$1');
+      s = s.replace(/([،؛؟])\s*([،؛؟])/g, '$1');
+    }
+    var lines = s.split('\n');
+    if (o.lines) {
+      lines = lines.map(function(l){ return l.replace(/[ \t]+$/g, '').replace(/^[ \t]+/g, ''); });
+      lines = lines.filter(function(l, i, a){ return !(l === '' && (i === 0 || a[i - 1] === '')); });
+      while (lines.length && lines[lines.length - 1] === '') lines.pop();
+    }
+    if (o.wrap) {
+      var n = Math.max(40, parseInt(document.getElementById('wrapn').value, 10) || 90);
+      var wrapped = [];
+      lines.forEach(function(l){
+        if (l.length <= n) { wrapped.push(l); return; }
+        var words = l.split(' '), cur = '';
+        words.forEach(function(w){
+          if ((cur + ' ' + w).trim().length > n && cur) { wrapped.push(cur.trim()); cur = w; }
+          else cur = (cur ? cur + ' ' : '') + w;
+        });
+        if (cur) wrapped.push(cur.trim());
+      });
+      lines = wrapped;
+    }
+    return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  }
+
+  function opts(){
+    return {
+      tash: document.getElementById('o_tash').checked,
+      unify: document.getElementById('o_unify').checked,
+      punct: document.getElementById('o_punct').checked,
+      lines: document.getElementById('o_lines').checked,
+      wrap: document.getElementById('o_wrap').checked
+    };
+  }
+
+  function run(){
+    var before = document.getElementById('inp').value;
+    var res = clean(before, opts());
+    document.getElementById('out').textContent = res;
+    var en = T.lang() === 'en';
+    var chars = res.length;
+    document.getElementById('stat').innerHTML =
+      '<div>' + (en?'Characters':'حروف') + ' <b>' + chars + '</b></div>' +
+      '<div>' + (en?'Words':'كلمات') + ' <b>' + (res.match(/[^\s]+/g) || []).length + '</b></div>' +
+      '<div>' + (en?'Lines':'أسطر') + ' <b>' + (res ? res.split('\n').length : 0) + '</b></div>' +
+      '<div>' + (en?'Instagram 2200':'إنستجرام ٢٢٠٠') + ' <b style="color:' + (chars > 2200 ? 'var(--bad)' : 'var(--ok)') + '">' + (chars > 2200 ? '✕' : '✓') + '</b></div>';
+    return res;
+  }
+
+  document.getElementById('go').addEventListener('click', run);
+  document.getElementById('clear').addEventListener('click', function(){
+    document.getElementById('inp').value = ''; document.getElementById('out').textContent = ''; document.getElementById('stat').innerHTML = '';
+  });
+  document.getElementById('copy').addEventListener('click', function(){ T.copy(document.getElementById('out').textContent); });
+  document.getElementById('dl').addEventListener('click', function(){ T.downloadText(document.getElementById('out').textContent || '', 'caption.txt'); });
+  document.getElementById('file').addEventListener('change', function(e){
+    var f = e.target.files[0]; if (!f) return;
+    T.readText(f, function(t){ document.getElementById('inp').value = t; run(); });
+  });
+  window.__t = { clean: clean };
+})();
+</script>
+</body>
+</html>

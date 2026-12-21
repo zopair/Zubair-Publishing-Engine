@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1014">
+<title>فيديو إلى GIF وصوت — أدوات ZOPAIR</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+video.srcprev{width:100%;border-radius:12px;border:1px solid var(--line);margin-top:10px;background:#000}
+.bar{height:8px;background:var(--card2);border-radius:99px;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .15s}
+img.gifprev{max-width:100%;border-radius:12px;border:1px solid var(--line);margin-top:10px}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="back" href="../index.html"></a>
+  <h1 data-en="Video to GIF &amp; audio">فيديو إلى GIF وصوت</h1>
+  <button class="lang" id="langBtn">EN</button>
+</header>
+<div class="wrap">
+  <div class="panel">
+    <h3 data-en="1. Pick the video">١. اختار الفيديو</h3>
+    <div class="btns">
+      <label class="btn" style="cursor:pointer;flex:1"><span data-en="Choose video">اختار فيديو</span><input id="file" type="file" accept="video/*" class="hidden"></label>
+    </div>
+    <video id="v" class="srcprev hidden" playsinline muted></video>
+    <div class="stat" id="vinfo"></div>
+  </div>
+
+  <div class="panel">
+    <h3 data-en="2. GIF">٢. تحويل GIF</h3>
+    <label class="row"><span data-en="From (seconds)">من (ثانية)</span><input id="gs" type="number" value="0" min="0" step="0.1" style="width:90px"></label>
+    <label class="row"><span data-en="Length (seconds, max 6)">الطول (ثانية، أقصى ٦)</span><input id="gd" type="number" value="3" min="0.5" max="6" step="0.5" style="width:90px"></label>
+    <label class="row"><span data-en="Frames per second">إطار في الثانية</span>
+      <select id="gfps" style="width:auto"><option>8</option><option selected>10</option><option>12</option><option>15</option></select>
+    </label>
+    <label class="row"><span data-en="Width (px)">العرض (بكسل)</span>
+      <select id="gw" style="width:auto"><option>320</option><option selected>480</option><option>640</option></select>
+    </label>
+    <div class="btns"><button class="btn" id="gifgo" style="width:100%" data-en="Make the GIF">اعمل GIF</button></div>
+    <div class="bar"><i id="gbar"></i></div>
+    <div id="gmsg" class="okmsg"></div>
+    <div id="gerr" class="err"></div>
+    <img id="gprev" class="gifprev hidden" alt="">
+    <div class="stat" id="gstat"></div>
+    <div class="btns"><button class="btn ghost" id="gdl" disabled data-en="Download GIF">نزّل GIF</button></div>
+  </div>
+
+  <div class="panel">
+    <h3 data-en="3. Extract the sound">٣. استخراج الصوت</h3>
+    <button class="btn" id="audgo" style="width:100%" data-en="Extract audio as WAV">استخرج الصوت WAV</button>
+    <div id="amsg" class="okmsg"></div>
+    <div id="aerr" class="err"></div>
+    <div class="stat" id="astat"></div>
+    <div class="btns"><button class="btn ghost" id="adl" disabled data-en="Download WAV">نزّل WAV</button></div>
+    <p class="note" data-en="Everything happens on your phone. Nothing is uploaded.">كل حاجة بتتعمل على جهازك. مفيش أي رفع.</p>
+  </div>
+</div>
+<canvas id="cv" class="hidden"></canvas>
+<script src="../assets/common.js"></script>
+<script src="../assets/engine.js"></script>
+<script>
+(function(){
+  var v = document.getElementById('v'), cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  var gifBlob = null, wavBlob = null, fileObj = null, gifenc = null;
+
+  document.getElementById('file').addEventListener('change', function(e){
+    var f = e.target.files[0]; if (!f) return;
+    fileObj = f;
+    v.src = URL.createObjectURL(f);
+    v.classList.remove('hidden');
+    v.onloadedmetadata = function(){
+      document.getElementById('vinfo').innerHTML =
+        '<div>' + (T.lang()==='en'?'Duration':'المدة') + ' <b>' + v.duration.toFixed(1) + 's</b></div>' +
+        '<div>' + (T.lang()==='en'?'Size':'الحجم') + ' <b>' + T.bytes(f.size) + '</b></div>' +
+        '<div>' + (T.lang()==='en'?'Picture':'الصورة') + ' <b>' + v.videoWidth + '×' + v.videoHeight + '</b></div>';
+    };
+  });
+
+  function seek(t){
+    return new Promise(function(res){ v.onseeked = function(){ v.onseeked = null; res(); }; v.currentTime = t; });
+  }
+
+  async function makeGif(){
+    var en = T.lang() === 'en';
+    var gerr = document.getElementById('gerr'), gmsg = document.getElementById('gmsg');
+    gerr.textContent = ''; gmsg.textContent = '';
+    if (!v.src) { gerr.textContent = en ? 'Pick a video first.' : 'اختار فيديو الأول.'; return; }
+    var start = Math.max(0, parseFloat(document.getElementById('gs').value) || 0);
+    var dur = Math.min(6, Math.max(0.5, parseFloat(document.getElementById('gd').value) || 3));
+    var fps = parseInt(document.getElementById('gfps').value, 10);
+    var width = parseInt(document.getElementById('gw').value, 10);
+    var btn = document.getElementById('gifgo');
+    btn.disabled = true;
+    try {
+      if (!gifenc) gifenc = await import('../vendor/gifenc.js');
+      var { GIFEncoder, quantize, applyPalette } = gifenc;
+      var height = Math.round(width * v.videoHeight / v.videoWidth / 2) * 2;
+      cv.width = width; cv.height = height;
+      var gif = GIFEncoder();
+      var frames = Math.round(dur * fps);
+      for (var i = 0; i < frames; i++) {
+        await seek(Math.min(v.duration - 0.05, start + i / fps));
+        ctx.drawImage(v, 0, 0, width, height);
+        var data = ctx.getImageData(0, 0, width, height).data;
+        var palette = quantize(data, 256);
+        var index = applyPalette(data, palette);
+        gif.writeFrame(index, width, height, { palette: palette, delay: Math.round(1000 / fps) });
+        document.getElementById('gbar').style.width = Math.round((i + 1) / frames * 100) + '%';
+      }
+      gif.finish();
+      gifBlob = new Blob([gif.bytes()], { type: 'image/gif' });
+      document.getElementById('gdl').disabled = false;
+      var img = document.getElementById('gprev');
+      img.src = URL.createObjectURL(gifBlob);
+      img.classList.remove('hidden');
+      document.getElementById('gstat').innerHTML =
+        '<div>' + (en?'Frames':'إطارات') + ' <b>' + frames + '</b></div>' +
+        '<div>' + (en?'Size':'الحجم') + ' <b>' + T.bytes(gifBlob.size) + '</b></div>' +
+        '<div>' + (en?'Picture':'الصورة') + ' <b>' + width + '×' + height + '</b></div>';
+      gmsg.textContent = en ? 'Done.' : 'تم.';
+      T.download(gifBlob, 'clip.gif');
+    } catch (e) {
+      gerr.textContent = (en?'Failed: ':'فشل: ') + (e && e.message ? e.message : e);
+      console.error(e);
+    } finally {
+      btn.disabled = false;
+      document.getElementById('gbar').style.width = '0%';
+    }
+  }
+
+  async function extractAudio(){
+    var en = T.lang() === 'en';
+    var aerr = document.getElementById('aerr'), amsg = document.getElementById('amsg');
+    aerr.textContent = ''; amsg.textContent = '';
+    if (!fileObj) { aerr.textContent = en ? 'Pick a video first.' : 'اختار فيديو الأول.'; return; }
+    try {
+      var ab = await ENGINE.decodeAudio(fileObj);
+      wavBlob = ENGINE.wavFromBuffer(ab);
+      document.getElementById('adl').disabled = false;
+      document.getElementById('astat').innerHTML =
+        '<div>' + (en?'Length':'الطول') + ' <b>' + ab.duration.toFixed(1) + 's</b></div>' +
+        '<div>' + (en?'Channels':'قنوات') + ' <b>' + ab.numberOfChannels + '</b></div>' +
+        '<div>' + (en?'Size':'الحجم') + ' <b>' + T.bytes(wavBlob.size) + '</b></div>';
+      amsg.textContent = en ? 'Done — WAV, uncompressed.' : 'تم — ملف WAV غير مضغوط.';
+      T.download(wavBlob, 'sound.wav');
+    } catch (e) {
+      aerr.textContent = (en?'No usable audio in that file: ':'مفيش صوت مقروء في الملف ده: ') + (e && e.message ? e.message : e);
+    }
+  }
+
+  document.getElementById('gifgo').addEventListener('click', makeGif);
+  document.getElementById('audgo').addEventListener('click', extractAudio);
+  document.getElementById('gdl').addEventListener('click', function(){ if (gifBlob) T.download(gifBlob, 'clip.gif'); });
+  document.getElementById('adl').addEventListener('click', function(){ if (wavBlob) T.download(wavBlob, 'sound.wav'); });
+  window.__t = { makeGif: makeGif, extractAudio: extractAudio };
+})();
+</script>
+</body>
+</html>

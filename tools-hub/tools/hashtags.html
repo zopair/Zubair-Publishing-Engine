@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1014">
+<title>مساعد الهاشتاجات — أدوات ZOPAIR</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="back" href="../index.html"></a>
+  <h1 data-en="Hashtag helper">مساعد الهاشتاجات</h1>
+  <button class="lang" id="langBtn">EN</button>
+</header>
+<div class="wrap">
+  <div class="panel">
+    <h3 data-en="1. Keywords">١. الكلمات المفتاحية</h3>
+    <textarea id="kw" style="min-height:80px" data-ph-en="social media, video editing, design" placeholder="سوشيال ميديا، مونتاج، تصميم">سوشيال ميديا، مونتاج، تصميم</textarea>
+    <label class="row"><span data-en="Language">اللغة</span>
+      <select id="lang" style="width:auto"><option value="both" selected>عربي وإنجليزي</option><option value="ar">عربي</option><option value="en">إنجليزي</option></select>
+    </label>
+    <label class="row"><span data-en="How many">العدد</span><input id="num" type="number" value="15" min="5" max="30" style="width:90px"></label>
+    <label class="row"><input type="checkbox" id="job"><span data-en="Job / hiring set">مجموعة وظائف وتوظيف</span></label>
+    <label class="row"><input type="checkbox" id="remote" checked><span data-en="Remote work set">مجموعة الشغل عن بعد</span></label>
+    <div class="btns"><button class="btn" id="go" style="width:100%" data-en="Build hashtags">اعمل الهاشتاجات</button></div>
+  </div>
+  <div class="panel">
+    <h3 data-en="2. Result">٢. النتيجة</h3>
+    <div class="out" id="out" dir="rtl"></div>
+    <div class="stat" id="stat"></div>
+    <div class="btns"><button class="btn ghost" id="copy" data-en="Copy">نسخ</button></div>
+    <p class="note" data-en="YouTube: the first three show above the title. Instagram: keep it to 30, and they work better in the first comment.">يوتيوب: أول ٣ هاشتاجات بيظهروا فوق العنوان. إنستجرام: الحد ٣٠، وأحسن مكان ليهم أول تعليق.</p>
+  </div>
+</div>
+<script src="../assets/common.js"></script>
+<script>
+(function(){
+  var AR_JOB = ['#وظائف', '#توظيف', '#وظائف_حديثة', '#فرص_عمل', '#مطلوب_للعمل'];
+  var AR_REMOTE = ['#وظائف_عن_بعد', '#شغل_من_البيت', '#عمل_عن_بعد', '#شغل_اونلاين', '#remotejobs_ar'];
+  var EN_JOB = ['#jobs', '#hiring', '#jobopening', '#jobsearch', '#careers'];
+  var EN_REMOTE = ['#remotejobs', '#workfromhome', '#remote', '#digitalnomad', '#freelance'];
+
+  function tagify(s){
+    return '#' + String(s).trim()
+      .replace(/[\u064B-\u0652\u0640]/g, '')
+      .replace(/[^\p{L}\p{N}\s_]+/gu, '')
+      .replace(/\s+/g, '_')
+      .replace(/_+/g, '_')
+      .replace(/^_|_$/g, '');
+  }
+
+  function build(){
+    var raw = document.getElementById('kw').value;
+    var words = raw.split(/[،,\n;]+/).map(function(s){ return s.trim(); }).filter(Boolean);
+    var lang = document.getElementById('lang').value;
+    var num = Math.max(5, Math.min(30, parseInt(document.getElementById('num').value, 10) || 15));
+    var out = [];
+
+    if (lang !== 'en') {
+      if (document.getElementById('job').checked) out = out.concat(AR_JOB);
+      if (document.getElementById('remote').checked) out = out.concat(AR_REMOTE);
+    }
+    if (lang !== 'ar') {
+      if (document.getElementById('job').checked) out = out.concat(EN_JOB);
+      if (document.getElementById('remote').checked) out = out.concat(EN_REMOTE);
+    }
+    words.forEach(function(w){
+      var t = tagify(w);
+      if (t.length > 1) out.push(t);
+      if (document.getElementById('remote').checked && lang !== 'en') out.push(tagify(w) + '_عن_بعد');
+      if (document.getElementById('job').checked && lang !== 'ar') out.push(tagify(w) + '_jobs');
+    });
+
+    var seen = {}, final = [];
+    out.forEach(function(t){
+      var k = t.toLowerCase();
+      if (!seen[k] && t.length > 2) { seen[k] = 1; final.push(t); }
+    });
+    final = final.slice(0, num);
+
+    document.getElementById('out').textContent = final.join(' ');
+    document.getElementById('stat').innerHTML = '<div>' + (T.lang()==='en'?'Hashtags':'هاشتاجات') + ' <b>' + final.length + '</b></div>' +
+      '<div>' + (T.lang()==='en'?'Characters':'حروف') + ' <b>' + final.join(' ').length + '</b></div>';
+    return final.join(' ');
+  }
+
+  document.getElementById('go').addEventListener('click', build);
+  document.getElementById('copy').addEventListener('click', function(){ T.copy(document.getElementById('out').textContent); });
+  build();
+  window.__t = { build: build, tagify: tagify };
+})();
+</script>
+</body>
+</html>

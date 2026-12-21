@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1014">
+<title>عناوين ووصف للفيديو — أدوات ZOPAIR</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="back" href="../index.html"></a>
+  <h1 data-en="Titles &amp; description">عناوين ووصف للفيديو</h1>
+  <button class="lang" id="langBtn">EN</button>
+</header>
+<div class="wrap">
+  <div class="panel">
+    <h3 data-en="1. Job details">١. بيانات الوظيفة</h3>
+    <label class="row"><span data-en="Job title">المسمى الوظيفي</span><input id="role" type="text" value="مدير سوشيال ميديا" data-ph-en="Social media manager"></label>
+    <label class="row"><span data-en="Company">الشركة</span><input id="company" type="text" value="20four7VA"></label>
+    <label class="row"><span data-en="Type">نوع الدوام</span><input id="type" type="text" value="دوام كامل" data-ph-en="Full time"></label>
+    <label class="row"><span data-en="Location">المكان</span><input id="loc" type="text" value="عن بعد — من أي مكان" data-ph-en="Remote"></label>
+    <label class="row"><span data-en="Salary (optional)">الراتب (اختياري)</span><input id="salary" type="text" placeholder="مثال: ٨٠٠ دولار"></label>
+    <label class="row"><span data-en="Apply link (optional)">لينك التقديم (اختياري)</span><input id="link" type="text" dir="ltr" placeholder="https://"></label>
+    <label class="row"><span data-en="Skills (optional)">المهارات (اختياري)</span><input id="skills" type="text" placeholder="مونتاج، تصميم، كتابة محتوى"></label>
+  </div>
+
+  <div class="panel">
+    <h3 data-en="2. Generate">٢. اعمل العناصر</h3>
+    <button class="btn" id="go" style="width:100%" data-en="Generate">اعمل</button>
+    <div id="out"></div>
+  </div>
+</div>
+<script src="../assets/common.js"></script>
+<script>
+(function(){
+  var YEAR = new Date().getFullYear();
+
+  function val(id){ return document.getElementById(id).value.trim(); }
+
+  function build(){
+    var role = val('role') || 'وظيفة', company = val('company'), type = val('type'),
+        loc = val('loc'), salary = val('salary'), link = val('link'), skills = val('skills');
+    var titles = [];
+    titles.push(role + ' — وظيفة عن بعد ' + YEAR + ' | التقديم مفتوح');
+    if (company) titles.push('مطلوب ' + role + ' في ' + company + ' | ' + type + ' | ' + loc);
+    if (salary) titles.push(role + ': ' + salary + ' — قدم من اللينك');
+    titles.push('وظيفة ' + role + ' عن بعد من أي مكان' + (company ? ' | ' + company : ''));
+    if (company) titles.push(role + ' | ' + company + ' بتوظّف دلوقتي — ' + type);
+
+    var descLines = [];
+    descLines.push('وظيفة ' + role + (company ? ' في ' + company : '') + '.');
+    descLines.push(type + ' — ' + loc + '.');
+    if (skills) descLines.push('المهارات المطلوبة: ' + skills + '.');
+    descLines.push('');
+    descLines.push(link ? ('التقديم من اللينك: ' + link) : 'التقديم من لينك الوصف.');
+    descLines.push('');
+    descLines.push('تابعنا لمزيد من وظائف الشغل عن بعد.');
+    var desc = descLines.join('\n');
+
+    var meta = ('وظيفة ' + role + (company ? ' في ' + company : '') + ' — ' + type + '، ' + loc + '. التفاصيل والتقديم من اللينك.').slice(0, 155);
+
+    var tags = ['#وظائف', '#' + role.replace(/\s+/g, '_'), '#وظائف_عن_بعد', '#شغل_من_البيت', '#remotejobs', '#وظائف_حديثة'];
+    if (company) tags.splice(2, 0, '#' + company.replace(/[^\p{L}\p{N}]+/gu, '_'));
+    var comment = (link ? link + '\n\n' : '') + tags.join(' ') + (skills ? '\n\n' + skills : '');
+
+    var html = '';
+    function block(title, text, limit, mono){
+      var n = text.length;
+      var over = limit && n > limit;
+      html += '<h3 style="margin-top:16px">' + title + '</h3>';
+      html += '<div class="out' + (mono ? ' mono' : '') + '" dir="' + (mono ? 'ltr' : 'rtl') + '">' + T.esc(text) + '</div>';
+      html += '<div class="stat"><div>' + (T.lang()==='en'?'Characters':'حروف') + ' <b style="color:' + (over ? 'var(--bad)' : 'var(--ok)') + '">' + n + (limit ? ' / ' + limit : '') + '</b></div>' +
+              '<button class="btn ghost" style="padding:8px 12px;min-height:36px;font-size:13px" data-copy="' + encodeURIComponent(text) + '">' + (T.lang()==='en'?'Copy':'نسخ') + '</button></div>';
+    }
+
+    html += '<h2 class="sec">عناوين يوتيوب</h2>';
+    titles.forEach(function(t, i){ block('عنوان ' + (i + 1), t, 100); });
+    html += '<h2 class="sec">الوصف</h2>';
+    block('وصف الفيديو', desc, 5000);
+    block('وصف قصير (ميتا / سيو)', meta, 155);
+    html += '<h2 class="sec">أول تعليق</h2>';
+    block('تعليق مثبّت', comment, 0);
+
+    document.getElementById('out').innerHTML = html;
+    [].forEach.call(document.querySelectorAll('#out [data-copy]'), function(b){
+      b.addEventListener('click', function(){ T.copy(decodeURIComponent(b.dataset.copy)); });
+    });
+  }
+
+  document.getElementById('go').addEventListener('click', build);
+  build();
+  window.__t = { build: build };
+})();
+</script>
+</body>
+</html>

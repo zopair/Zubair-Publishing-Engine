@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1014">
+<title>قص وضغط الفيديو — أدوات ZOPAIR</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+video.srcprev{width:100%;border-radius:12px;border:1px solid var(--line);margin-top:10px;background:#000}
+.bar{height:8px;background:var(--card2);border-radius:99px;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .15s}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="back" href="../index.html"></a>
+  <h1 data-en="Trim &amp; compress video">قص وضغط الفيديو</h1>
+  <button class="lang" id="langBtn">EN</button>
+</header>
+<div class="wrap">
+  <div class="panel">
+    <h3 data-en="1. Pick the video">١. اختار الفيديو</h3>
+    <div class="btns">
+      <label class="btn" style="cursor:pointer;flex:1"><span data-en="Choose video">اختار فيديو</span><input id="file" type="file" accept="video/*" class="hidden"></label>
+    </div>
+    <video id="v" class="srcprev hidden" playsinline controls></video>
+    <div class="stat" id="vinfo"></div>
+  </div>
+
+  <div class="panel">
+    <h3 data-en="2. What to do">٢. المطلوب</h3>
+    <label class="row"><span data-en="From (seconds)">من (ثانية)</span><input id="start" type="number" value="0" min="0" step="0.1" style="width:100px"></label>
+    <label class="row"><span data-en="To (seconds)">إلى (ثانية)</span><input id="end" type="number" value="5" min="0.2" step="0.1" style="width:100px"></label>
+    <label class="row"><span data-en="Shape">الشكل</span>
+      <select id="shape" style="width:auto">
+        <option value="keep" data-en="Keep the original">زي الأصل</option>
+        <option value="916" data-en="9:16 vertical (crop to fill)">9:16 عمودي (قص لملء الإطار)</option>
+        <option value="916fit" data-en="9:16 with blurred bars">9:16 مع حواف مموّهة</option>
+      </select>
+    </label>
+    <label class="row"><span data-en="Quality">الجودة</span>
+      <select id="q" style="width:auto">
+        <option value="3500000">عالية</option>
+        <option value="2000000" selected>متوسطة</option>
+        <option value="1000000">صغيرة</option>
+      </select>
+    </label>
+    <label class="row"><span data-en="Max width">أقصى عرض</span>
+      <select id="maxw" style="width:auto">
+        <option value="720" selected>720</option>
+        <option value="1080">1080</option>
+        <option value="480">480</option>
+      </select>
+    </label>
+    <div class="btns"><button class="btn" id="go" style="width:100%" data-en="Cut and export">قص وصدّر</button></div>
+    <div class="bar"><i id="bar"></i></div>
+    <div id="msg" class="okmsg"></div>
+    <div id="err" class="err"></div>
+    <div class="stat" id="stat"></div>
+    <div class="btns"><button class="btn ghost" id="dl" disabled data-en="Download">نزّل</button></div>
+    <p class="note" data-en="The clip is re-encoded on your phone in real time (it takes as long as the clip). Nothing is uploaded.">القص بيتم على جهازك وفي وقته الحقيقي (بياخد قد مدة المقطع). مفيش أي رفع لأي مكان.</p>
+  </div>
+</div>
+<canvas id="cv" class="hidden"></canvas>
+<script src="../assets/common.js"></script>
+<script src="../assets/engine.js"></script>
+<script>
+(function(){
+  var v = document.getElementById('v'), cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  var out = null, caps = null, mime = '';
+  var PREF = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1.42E01E,opus','video/mp4',
+              'video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+  PREF.forEach(function(t){ if (!mime) { try { if (MediaRecorder.isTypeSupported(t)) mime = t; } catch(e){} } });
+
+  document.getElementById('file').addEventListener('change', function(e){
+    var f = e.target.files[0]; if (!f) return;
+    var url = URL.createObjectURL(f);
+    v.src = url;
+    v.classList.remove('hidden');
+    v.onloadedmetadata = function(){
+      document.getElementById('end').value = Math.min(v.duration, 5).toFixed(1);
+      document.getElementById('vinfo').innerHTML =
+        '<div>' + (T.lang()==='en'?'Duration':'المدة') + ' <b>' + v.duration.toFixed(1) + 's</b></div>' +
+        '<div>' + (T.lang()==='en'?'Size':'الحجم') + ' <b>' + T.bytes(f.size) + '</b></div>' +
+        '<div>' + (T.lang()==='en'?'Picture':'الصورة') + ' <b>' + v.videoWidth + '×' + v.videoHeight + '</b></div>';
+    };
+  });
+
+  function targetSize(){
+    var shape = document.getElementById('shape').value;
+    var maxw = parseInt(document.getElementById('maxw').value, 10);
+    if (shape === '916' || shape === '916fit') return { w: 720, h: 1280, shape: shape };
+    var w = Math.min(v.videoWidth, maxw);
+    var h = Math.round(w * v.videoHeight / v.videoWidth / 2) * 2;
+    return { w: w, h: h, shape: 'keep' };
+  }
+
+  function drawFrame(){
+    var s = targetSize();
+    if (cv.width !== s.w || cv.height !== s.h) { cv.width = s.w; cv.height = s.h; }
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, s.w, s.h);
+    if (s.shape === 'keep') {
+      ENGINE.fitContain(ctx, v, s.w, s.h);
+    } else if (s.shape === '916') {
+      ENGINE.fitCover(ctx, v, s.w, s.h);
+    } else {
+      ctx.save();
+      ctx.filter = 'blur(18px)';
+      ENGINE.fitCover(ctx, v, s.w, s.h);
+      ctx.restore();
+      ENGINE.fitContain(ctx, v, s.w, s.h);
+    }
+  }
+
+  async function run(){
+    var en = T.lang() === 'en';
+    var err = document.getElementById('err'), msg = document.getElementById('msg');
+    err.textContent = ''; msg.textContent = '';
+    if (!v.src) { err.textContent = en ? 'Pick a video first.' : 'اختار فيديو الأول.'; return; }
+    var start = Math.max(0, parseFloat(document.getElementById('start').value) || 0);
+    var end = Math.min(v.duration, parseFloat(document.getElementById('end').value) || v.duration);
+    if (end <= start) { err.textContent = en ? 'The end must be after the start.' : 'النهاية لازم تكون بعد البداية.'; return; }
+    var bitrate = parseInt(document.getElementById('q').value, 10);
+    var s = targetSize();
+    cv.width = s.w; cv.height = s.h;
+    var go = document.getElementById('go');
+    go.disabled = true;
+    document.getElementById('bar').style.width = '0%';
+    try {
+      await new Promise(function(res){ v.currentTime = start; v.onseeked = function(){ v.onseeked = null; res(); }; });
+      drawFrame();
+      var stream = cv.captureStream(30);
+      var hasAudio = false;
+      if (v.captureStream) {
+        var vs = v.captureStream();
+        vs.getAudioTracks().forEach(function(t){ stream.addTrack(t); hasAudio = true; });
+      }
+      var rec = new MediaRecorder(stream, { mimeType: mime || undefined, videoBitsPerSecond: bitrate });
+      var chunks = [];
+      rec.ondataavailable = function(e){ if (e.data && e.data.size) chunks.push(e.data); };
+      var stopped = new Promise(function(r){ rec.onstop = r; });
+      rec.start(200);
+      var span = end - start;
+      await v.play();
+      await new Promise(function(resolve){
+        function loop(){
+          drawFrame();
+          var el = v.currentTime - start;
+          document.getElementById('bar').style.width = Math.min(100, Math.round(el / span * 100)) + '%';
+          if (v.currentTime >= end || v.ended) { resolve(); return; }
+          requestAnimationFrame(loop);
+        }
+        requestAnimationFrame(loop);
+      });
+      v.pause();
+      rec.stop();
+      await stopped;
+      stream.getTracks().forEach(function(t){ t.stop(); });
+      var type = chunks.length ? chunks[0].type : (mime || 'video/webm');
+      var ext = type.indexOf('mp4') > -1 ? 'mp4' : 'webm';
+      out = { blob: new Blob(chunks, { type: type }), ext: ext };
+      document.getElementById('dl').disabled = false;
+      document.getElementById('stat').innerHTML =
+        '<div>' + (en?'Format':'الصيغة') + ' <b>' + ext.toUpperCase() + '</b></div>' +
+        '<div>' + (en?'Size':'الحجم') + ' <b>' + T.bytes(out.blob.size) + '</b></div>' +
+        '<div>' + (en?'Length':'الطول') + ' <b>' + span.toFixed(1) + 's</b></div>' +
+        '<div>' + (en?'Picture':'الصورة') + ' <b>' + s.w + '×' + s.h + '</b></div>' +
+        '<div>' + (en?'Audio':'الصوت') + ' <b>' + (hasAudio ? '✓' : '—') + '</b></div>';
+      msg.textContent = en ? 'Done.' : 'تم.';
+      T.download(out.blob, 'clip.' + ext);
+    } catch (e) {
+      err.textContent = (en?'Failed: ':'فشل: ') + (e && e.message ? e.message : e);
+      console.error(e);
+    } finally {
+      go.disabled = false;
+      document.getElementById('bar').style.width = '0%';
+    }
+  }
+
+  document.getElementById('go').addEventListener('click', run);
+  document.getElementById('dl').addEventListener('click', function(){ if (out) T.download(out.blob, 'clip.' + out.ext); });
+  ENGINE.caps().then(function(c){ caps = c; });
+  window.__t = { run: run };
+})();
+</script>
+</body>
+</html>
